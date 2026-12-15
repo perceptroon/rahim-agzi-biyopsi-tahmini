@@ -2,7 +2,7 @@
 Şekil 3.1 (çalışma akışı) şekillerini yeniden çizer.
 
 Kullanım:  python tez_sekilleri.py        (çıktılar bu klasöre PNG olarak yazılır)
-Girdi:     ../literatur/sekil_2_2_veri.csv  (84 yayının hata grubu ve bildirdiği biyopsi AUC'si)
+Girdi:     ../literatur/sekil_2_2_veri.csv  (88 yayının hata grubu ve bildirdiği biyopsi AUC'si)
 """
 from pathlib import Path
 import numpy as np
@@ -47,12 +47,12 @@ def sekil_2_1():
     ok(ax, X1 + W1, sum(B) / 2, X2, sum(B) / 2)
     C = kutu(X1, B[0] - 7, W1, "Uygunluğu değerlendirilen yayınlar\n(n = 155; tam metinden ya da\nulaşılamadıysa özetten)", 0)
     ok(ax, X1 + W1 / 2, B[0], X1 + W1 / 2, C[1])
-    kutu(X2, C[1] + 1.5, W2, "Çıkarılan yayınlar (n = 24)\n2017 öncesi yayın (n = 1)\nFarklı veri seti (n = 10)\nBiyopsi tahmin edilmemiş (n = 13)")
+    kutu(X2, C[1] + 1.5, W2, "Çıkarılan yayınlar (n = 26)\n2017 öncesi yayın (n = 1)\nFarklı veri seti (n = 10)\nBiyopsi tahmin edilmemiş (n = 15)")
     ok(ax, X1 + W1, sum(C) / 2, X2, sum(C) / 2)
-    D = kutu(X1, C[0] - 7, W1, "İncelemeye alınan yayınlar (n = 131)\nTam metinden incelenen (n = 85)\nYalnızca özetten incelenen (n = 46;\n"
+    D = kutu(X1, C[0] - 7, W1, "İncelemeye alınan yayınlar (n = 129)\nTam metinden incelenen (n = 89)\nYalnızca özetten incelenen (n = 40;\n"
              "  tam metne ulaşılamadı; 1'i sonradan\n  geri çekilmiş)")
     ok(ax, X1 + W1 / 2, C[0], X1 + W1 / 2, D[1])
-    E = kutu(X1, D[0] - 5, W1, "Hata sayımına alınan (n = 84)\nTam metinden, referans çalışma dışında")
+    E = kutu(X1, D[0] - 5, W1, "Hata sayımına alınan (n = 88)\nTam metinden, referans çalışma dışında")
     ok(ax, X1 + W1 / 2, D[0], X1 + W1 / 2, E[1])
     for y0, y1, ad in [(A[0] - 3, 99, 'Belirleme'), (C[0] - 3.5, A[0] - 3, 'Tarama'), (E[0] - 1, C[0] - 3.5, 'Dahil etme')]:
         ax.add_patch(FancyBboxPatch((0.5, y0 + 0.4), 6.5, y1 - y0 - 0.8, boxstyle='round,pad=0,rounding_size=1', fc=FAZ, ec='none', zorder=0))

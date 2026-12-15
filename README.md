@@ -15,8 +15,8 @@ sabit çapraz doğrulama bölmelerini ve literatür kodlama dosyalarını içeri
 | `kod/` | Protokol (`ayarlar.py`), ortak iç içe değerlendirme motoru, Faz 1–8 programları, değişiklik kaydı |
 | `kod/veri/` | UCI Cervical cancer (Risk Factors) veri seti (Fernandes, Cardoso ve Fernandes, 2017; CC BY 4.0) |
 | `kod/sonuclar/faz1/bolmeler.csv` | Bütün fazlarda kullanılan sabit bölmeler (tabakalı 5 kat × 10 tekrar) |
-| `literatur/Literatur_Tablosu.xlsx` | Bölüm 2'deki 131 yayının ve çıkarılan 23 yayının kodlaması (Ek-D) |
-| `literatur/sekil_2_2_veri.csv` | Şekil 2.2 için 84 yayının hata grubu ve bildirdiği biyopsi AUC'si |
+| `literatur/Literatur_Tablosu.xlsx` | Bölüm 2'deki 129 yayının ve çıkarılan 25 yayının kodlaması (Ek-D) |
+| `literatur/sekil_2_2_veri.csv` | Şekil 2.2 için 88 yayının hata grubu ve bildirdiği biyopsi AUC'si |
 | `sekiller/tez_sekilleri.py` | Şekil 2.1, 2.2 ve 3.1'i yeniden çizer |
 
 ## Çalıştırma
@@ -31,6 +31,16 @@ python faz1_veri_hazirlama.py      # ardından faz2 ... faz8 (ayrıntılar: kod/
 
 Bütün kararlar çalıştırmadan önce `kod/ayarlar.py` dosyasına yazılmıştır; sonuç görüldükten sonra
 yapılan değişiklikler gerekçeleriyle `kod/DEGISIKLIKLER.md` dosyasındadır. Bütün tohumlar sabittir.
+
+## Sürüm notları
+
+- **1.0.1 (Aralık 2026):** Yalnızca özetten incelenen 46 yayın için yayıncı sayfaları, yazar ve kurum depoları
+  ve açık erişim kaynakları tarandı. Serbest tam metni bulunan 6 yayından 4'ü tam metinden kodlandı (Ahmed ve ark.,
+  2019; Quinlan ve ark., 2019; Silva, 2019; Gallegos Meza ve Garzon Gomez, 2026), 2'si biyopsiyi tahmin etmediği
+  için çıkarıldı (Girdonia ve ark., 2019; Ayad ve ark., 2023). Dahil edilen yayın sayısı 129 (89 tam metin, 40 özet),
+  hata sayımına alınan yayın sayısı 88 oldu. İki yazar adı yayınların künyesine göre düzeltildi (Archana ve ark., 2025;
+  Garzon Gomez). Şekil 2.1 ve 2.2 güncellendi. Analiz kodu ve sonuçları değişmedi.
+- **1.0.0 (Aralık 2026):** Tezin ilk arşivlenen sürümü.
 
 ## Lisans ve atıf
 
