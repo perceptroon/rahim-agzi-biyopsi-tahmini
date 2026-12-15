@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Bu yazılımı kullanırsanız lütfen aşağıdaki gibi atıf yapınız."
+title: "Rahim ağzı kanseri risk faktörlerinden biyopsi sonucunun sızıntısız tahmini: analiz kodu ve literatür kodlaması"
+authors:
+  - family-names: "Şahin"
+    given-names: "Mustafa"
+    affiliation: "Osmaniye Korkut Ata Üniversitesi, Lisansüstü Eğitim Enstitüsü"
+version: "1.0.0"
+repository-code: "https://github.com/perceptroon/rahim-agzi-biyopsi-tahmini"
+license: MIT
+keywords:
+  - cervical cancer
+  - biopsy
+  - machine learning
+  - data leakage
+  - nested cross-validation

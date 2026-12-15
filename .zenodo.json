@@ -1,0 +1,9 @@
+{
+  "title": "Rahim ağzı kanseri risk faktörlerinden biyopsi sonucunun sızıntısız tahmini: analiz kodu ve literatür kodlaması",
+  "upload_type": "software",
+  "description": "Yüksek lisans tezinin analiz kodu, sabit çapraz doğrulama bölmeleri ve literatür kodlama dosyaları (UCI Cervical cancer Risk Factors veri seti; iç içe, sızıntısız değerlendirme; literatürdeki iki değerlendirme hatasının kodlanması).",
+  "creators": [{"name": "Şahin, Mustafa", "affiliation": "Osmaniye Korkut Ata Üniversitesi"}],
+  "license": "MIT",
+  "keywords": ["cervical cancer", "biopsy", "machine learning", "data leakage", "nested cross-validation", "PRISMA"],
+  "language": "tur"
+}

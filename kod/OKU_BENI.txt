@@ -1,0 +1,306 @@
+TEZ ANALİZİ: BAŞTAN, TEK PLANLA
+===============================
+
+Bütün kararlar ayarlar.py dosyasında, kitap maddeleriyle birlikte, çalıştırmadan
+ÖNCE yazılıdır. Hiçbir faz bu kararları sonuca bakarak değiştirmez.
+
+Ortak düzen (bütün fazlar):
+  - Tabakalı 5 katlı CV x 10 tekrar; AUC 55 kanserlinin birleşik tahmininden
+  - Ayar seçimi: 10 katlı iç CV, 30 denemeli Bayes optimizasyonu, amaç 1 - AUC
+  - Veriden öğrenen her adım her turun içinde, yalnızca eğitim hastalarıyla
+  - Bütün fazlar AYNI hasta bölmelerini kullanır (sonuclar/faz1/bolmeler.csv)
+
+FAZLAR
+------
+  1  Veri hazırlama            (Kitap Bölüm 6)          TAMAM
+  2  Varyasyonlar V0-V5        (Kitap 9.2.1)            TAMAM (karar: V4)
+  3  Model karşılaştırması     (DT, LR, GAM, ENS)       TAMAM (karar: GAM)
+  4  Sınıf dengeleme           (Kitap Bölüm 8)          TAMAM (karar: dengeleme yok)
+  5  Nihai model               (dengelemesiz GAM, V4, duyarlılık >= %80)  TAMAM
+  6  Öğrenme eğrisi            (+ Riley örneklem hesabı)  TAMAM
+  7  Smear tamamlayıcı analizi                          TAMAM (katkı var)
+  8  Yöntemsel gösterimler     (0,99 bulgusu vb.)       TAMAM
+  9  Nihai rapor
+
+
+KURULUM
+-------
+   python -m venv .venv
+   (Windows) .venv\Scripts\activate   (Linux/macOS) source .venv/bin/activate
+   pip install -r requirements.txt
+
+
+FAZ 1: VERİ HAZIRLAMA
+---------------------
+   python faz1_veri_hazirlama.py
+Birkaç saniye sürer. Son satır şu olmalı:
+   ==== FAZ 1 TAMAM: butun kontroller gecti
+
+Çıktılar (sonuclar/faz1):
+   Faz1_Veri_Hazirlama.xlsx
+      Kontroller        9 otomatik kontrolün sonucu
+      Temizlik          858 -> 856 hasta; hangi sütun neden çıkarıldı
+      Eksik_Veri        her sütunun boşluk oranı ve uygulanan kural
+      Doldurma_Ozet     her doldurma değerinin 50 turda aldığı değerler
+      Doldurma_50_Tur   her turun eğitim hastalarından öğrenilen değerler
+      Mantik_Kontrolu   10 kural; doldurmadan önce ve 50 turda sonra
+      Bayraklar         cevapsızlık bayrakları
+      Bolmeler_Ozet     50 turun her birinde hasta ve kanserli sayısı
+   bolmeler.csv         sonraki bütün fazların kullanacağı sabit bölmeler
+
+Bitince Faz1_Veri_Hazirlama.xlsx dosyasını gönderin.
+
+
+FAZ 2: VARYASYONLAR
+-------------------
+V0 (süzgeçsiz) ve beş varyasyon (V1-V5), dengelemesiz GAM ile aynı düzende
+karşılaştırılır. Doldurma ve süzgeçler her turun içinde, yalnızca eğitim
+hastalarıyla yapılır. ayarlar.py'de önceden yazılmış karar kuralı uygulanır:
+V4, en iyi varyasyondan anlamlı biçimde kötü çıkmadıkça nihai varyasyondur.
+
+Önce kısa deneme (yaklaşık 1 dakika, sonuclar/deneme klasörüne yazar):
+   python faz2_varyasyonlar.py --deneme
+Sonra tam çalıştırma (yaklaşık 10 dakika):
+   python faz2_varyasyonlar.py --is 12
+Son satır "==== FAZ 2 TAMAM | ..." ile biter ve kararı yazar.
+
+Yarıda kalırsa aynı komut kaldığı yerden devam eder: her tur bittiği anda
+sonuclar/kayitlar.jsonl dosyasına yazılır. Sonraki fazlar da bu kayıtları
+kullanır; aynı hesap iki kez yapılmaz.
+
+Çıktılar (sonuclar/faz2):
+   Faz2_Varyasyonlar.xlsx
+      Kontroller          otomatik kontroller
+      Ozet                her varyasyonun 10 tekrar ortalaması ve sapması
+      Karsilastirma       her varyasyon en iyiye karşı, Holm düzeltmeli
+      Karar               karar kuralının sonucu
+      Sutun_Sikligi       her sütunun 50 turun kaçında seçildiği
+      Tum_Veri_Listeleri  856 hastanın hepsiyle seçilen sütunlar (betimsel)
+      Tekrarlar, Katmanlar  ayrıntılar
+
+Bitince Faz2_Varyasyonlar.xlsx dosyasını gönderin.
+
+
+FAZ 3: MODEL KARŞILAŞTIRMASI
+----------------------------
+V4 üzerinde dört model, dengelemesiz, aynı düzenle karşılaştırılır:
+   DT  karar ağacı            LR  lojistik regresyon
+   GAM genelleştirilmiş toplamsal model   ENS güçlendirilmiş ağaç topluluğu
+GAM'ın sonucu Faz 2'den hazır; motor onu yeniden hesaplamaz.
+ayarlar.py'de önceden yazılmış karar kuralı: GAM, en iyi modelden anlamlı
+biçimde kötü çıkmadıkça nihai modeldir (gerekçe: yorumlanabilirlik).
+
+   python faz3_modeller.py --deneme      (yaklaşık 1 dakika)
+   python faz3_modeller.py --is 12       (yaklaşık 5 dakika)
+Son satır "==== FAZ 3 TAMAM | ..." ile biter ve kararı yazar.
+
+Çıktılar (sonuclar/faz3):
+   Faz3_Modeller.xlsx
+      Kontroller            otomatik kontroller (BILGI satırı hata değildir)
+      Ozet                  her modelin 10 tekrar ortalaması; eğitim-test farkı
+      Ikili_Karsilastirma   her model çifti, AUC ve MCC, Holm düzeltmeli
+      Karar                 karar kuralının sonucu
+      Secilen_Ayarlar       her modelin 50 turda seçilen ayarları
+      Tekrarlar, Katmanlar  ayrıntılar
+
+Bitince Faz3_Modeller.xlsx dosyasını gönderin.
+
+NOT (Faz 3 düzeltmesi): LR'nin uygulamasında bir hata bulundu ve düzeltildi
+(ayrıntı: DEGISIKLIKLER.md). Güncel dosyaları kopyaladıktan sonra Faz 3'ü
+aynı komutla yeniden çalıştırın; motor yalnızca LR'yi yeniden hesaplar
+(yaklaşık 1 dakika), diğer modeller kayıttan okunur:
+   python faz3_modeller.py --is 12
+
+
+FAZ 4: SINIF DENGELEME
+----------------------
+V4 üzerinde dört model x altı seçenek: dengelemesiz + kitabın beş yöntemi
+   Sınıf ağırlığı (8.2.3), SMOTE (8.3), Borderline-SMOTE (8.4.1),
+   ADASYN (8.4.2), SMOTE + Tomek (8.4.3)
+Dengeleme yalnızca modelin eğitildiği veriye uygulanır: ayar seçimindeki her
+iç eğitim katmanına ayrı ayrı ve dış eğitim kısmına. İç doğrulama ve dış test
+gerçek hastalardır (Kitap 8.5). Dengelemesiz sonuçlar Faz 3'ten okunur.
+Her yöntem aynı modelin dengelemesiz sonucuyla eşleştirilmiş testle
+karşılaştırılır (Holm düzeltmeli).
+
+   python faz4_dengeleme.py --deneme     (yaklaşık 2-3 dakika)
+   python faz4_dengeleme.py --is 12      (yaklaşık 35-50 dakika)
+Son satır "==== FAZ 4 TAMAM" olmalı. Bilgisayarın uyku modu kapalı olsun.
+
+Bir turda beklenmedik bir hata olursa çalıştırma durmaz: hata
+sonuclar/hatalar.jsonl dosyasına yazılır, o tur bir sonraki çalıştırmada
+yeniden denenir. "Eksik tur var" yazarsa aynı komutu tekrar çalıştırın.
+
+Çıktılar (sonuclar/faz4):
+   Faz4_Dengeleme.xlsx
+      Kontroller                     otomatik kontroller
+      Ozet_Sayim                     her ölçütte kaç anlamlı artış / düşüş
+      AUC_Tablosu                    model x yöntem AUC tablosu
+      Ozet                           bütün ölçütler, ortalama ve sapma
+      Wilcoxon_Dengelemesize_karsi   her yöntemin karşılaştırması
+      Tekrarlar, Katmanlar           ayrıntılar
+
+Bitince Faz4_Dengeleme.xlsx dosyasını gönderin.
+
+
+DANIŞMAN EKLEMELERİ (Faz 1-4 raporu sonrası)
+-------------------------------------------
+Motora iki yeni hesap eklendi:
+   - İkincil başarı: 5 katın ayrı AUC'lerinin ortalaması (AUC_KatOrtalamasi)
+   - Nadeau-Bengio düzeltmeli t-testi (NB_t, NB_p, NB_p_Holm sütunları)
+Faz 2, 3 ve 4 raporlarının bu sütunlarla yenilenmesi için üçünü de bir kez
+daha çalıştırın. Hiçbir şey yeniden hesaplanmaz, hepsi kayıttan okunur;
+her biri birkaç saniye sürer:
+   python faz2_varyasyonlar.py
+   python faz3_modeller.py
+   python faz4_dengeleme.py
+Yöntem bölümü bilgileri ve kısıtlar: YONTEM_NOTLARI.md
+
+
+FAZ 5: NİHAİ MODEL
+------------------
+   python faz5_nihai_model.py --deneme     (yaklaşık 1 dakika)
+   python faz5_nihai_model.py --is 12      (yaklaşık 2-3 dakika)
+Son satır "==== FAZ 5 TAMAM" olmalı.
+
+Çıktılar (sonuclar/faz5):
+   Faz5_Nihai_Model.xlsx
+      Basari                birincil (birleşik) ve ikincil (kat ortalaması) AUC,
+                            duyarlılık, özgüllük, PPV, NPV, MCC, Brier
+      Kalibrasyon           Brier, herkese ortalama riskin Brier'i, beceri skoru,
+                            kalibrasyon eğimi ve kesişimi; otomatik sonuç cümlesi
+      Kalibrasyon_Gruplari  10 eşit grupta tahmin ve gözlenen oran (%95 GA)
+      Tahmin_Dagilimi       modelin verdiği olasılıkların dağılımı
+      Bin_Kadinda           eşiğin 1000 kadındaki karşılığı
+      Nihai_Model           856 hastayla kurulan modelin sütunları, ayarları, eşiği
+      Risk_Egrileri         her risk faktörünün etkisi ve %95 güven bandı
+   Kalibrasyon.png, Risk_Egrileri.png   tez için şekiller
+   Nihai_GAM_V4.pkl                     kaydedilmiş nihai model
+Nihai modelin kendi verisindeki başarısı bilerek hesaplanmaz (danışman).
+
+Bitince Faz5_Nihai_Model.xlsx ile iki PNG şeklini gönderin.
+
+
+FAZ 6: ÖĞRENME EĞRİSİ VE RİLEY ÖRNEKLEM HESABI
+----------------------------------------------
+Her dış turun eğitim kısmının %20/40/60/80/100'ü alınır; doldurma, V4 seçimi,
+ayar ve eşik seçimi bu alt örnekle iç içe yapılır; test katları değişmez.
+Eğri uzatılarak "sınırsız hastayla ulaşılabilecek AUC" tahmin edilir (kaba
+tahmin; güvenilir değilse program bunu söyler). Riley yöntemiyle kararlı bir
+model için gereken en az hasta sayısı hesaplanır (aday değişken: seçim öncesi
+28; duyarlılık hesabı: 9 ve 56).
+
+   python faz6_ogrenme_egrisi.py --deneme     (yaklaşık 1 dakika)
+   python faz6_ogrenme_egrisi.py --is 12      (yaklaşık 3-5 dakika)
+Son satır "==== FAZ 6 TAMAM" olmalı.
+
+Çıktılar (sonuclar/faz6):
+   Faz6_Ogrenme_Egrisi.xlsx
+      Yorum            önceden yazılmış kurallara göre: daha fazla hasta mı,
+                       yeni değişken mi, kaç hasta gerekir
+      Ogrenme_Egrisi   her oranda eğitim, iç doğrulama ve test AUC'si
+      Uzatma           tavan, 2/5/10 kat hastayla beklenen AUC, hedef AUC için
+                       gereken hasta (güven aralıklarıyla)
+      Riley            aday değişken ve C senaryolarına göre en az hasta sayısı
+      Riley_Kuculme    bu veri büyüklüğünde beklenen küçülme; Faz 5'te gözlenen
+                       kalibrasyon eğimiyle karşılaştırma
+   Ogrenme_Egrisi.png  tez için şekil
+
+Not: Faz 5'in risk eğrileri şekli düzeltildi (değerler eksen dışına taşmıyor).
+Yeni şekli almak isterseniz Faz 5'i yeniden çalıştırabilirsiniz; zorunlu değil.
+
+Bitince Faz6_Ogrenme_Egrisi.xlsx ve Ogrenme_Egrisi.png dosyalarını gönderin.
+
+
+FAZ 7: SMEAR ANALİZİ
+--------------------
+Soru (danışman): Model, smear'in kaçırdığı kanserlileri bulmaya katkı sağlıyor mu?
+Smear modele girdi olarak HİÇ girmez; risk modeli nihai tariftir (Faz 5).
+   - Smear'i negatif 812 kadında (37 kanserli) risk modelinin AUC'si
+   - "Yalnızca smear" ile "smear + modelin en riskli dilimi" stratejileri;
+     eşikler yalnızca eğitim hastalarından
+   - Karar eğrisi (olasılıklar her turda eğitimle yeniden kalibre edilir)
+Önceden yazılmış kural: smear-negatif AUC'si Nadeau-Bengio testinde 0,5'ten
+anlamlı biçimde büyükse "katkı var".
+
+   python faz7_smear.py --deneme     (yaklaşık 1 dakika)
+   python faz7_smear.py --is 12      (yaklaşık 1-2 dakika)
+Son satır "==== FAZ 7 TAMAM | ..." ile biter ve kararı yazar.
+
+Çıktılar (sonuclar/faz7):
+   Faz7_Smear.xlsx
+      Kontroller     yeniden kurulan turların kayıtla birebir aynı olduğu,
+                     smear'in modele girmediği vb.
+      Karar          önceden yazılmış kuralın sonucu
+      Ayirt_Etme     AUC: bütün hastalar, smear-negatif, smear-pozitif
+      Stratejiler    yakalanan kanserli, ek biyopsi, işaretlenenlerde kanser
+                     oranı, rastgele seçime göre kat (lift)
+      Bin_Kadinda    stratejilerin 1000 kadındaki karşılığı
+      Karar_Egrisi   net fayda; yeniden kalibre ve ham olasılıklarla
+   Smear_Analizi.png   tez için şekil
+
+Bitince Faz7_Smear.xlsx ve Smear_Analizi.png dosyalarını gönderin.
+
+
+FAZ 8: YÖNTEMSEL GÖSTERİMLER
+----------------------------
+Aynı sistemde üç hata, doğrularıyla yan yana:
+   1. Bölmeden önce dengeleme: SMOTE bütün veriye, sonra CV (doğrusu: Faz 4)
+   2. Ayarları hata oranıyla seçmek: dört model (doğrusu: Faz 3)
+   3. Sütun seçimini tüm veriyle yapmak: (a) doldurmayla, (b) yalnızca seçim
+      (doğrusu: Faz 2-5, her şey iç içe)
+Ayrıca "0,66'dan 0,61'e" köprüsü ve tek bir %20'lik test setinin AUC oynaklığı.
+Doğru düzenlerin sonuçları kayıttan okunur; yalnızca hatalı düzenler hesaplanır.
+
+   python faz8_yontemsel.py --deneme     (yaklaşık 2-3 dakika)
+   python faz8_yontemsel.py --is 12      (yaklaşık 15 dakika)
+Son satır "==== FAZ 8 TAMAM" olmalı.
+
+Çıktılar (sonuclar/faz8):
+   Faz8_Yontemsel.xlsx
+      Uc_Hata              her hatanın doğru ve hatalı AUC'si, farkı, yönü
+                           (şişirir / düşürür), Wilcoxon ve Nadeau-Bengio
+      Kopru_066_061        eski sonuçtan nihai sonuca adım adım
+      Tek_Test_Oynakligi   tek bir %20'lik test setinin AUC dağılımı
+   Yontemsel_Gosterimler.png   tez için şekil
+
+Bitince Faz8_Yontemsel.xlsx ve Yontemsel_Gosterimler.png dosyalarını gönderin.
+
+
+FAZ 7b: SMEAR'LI MODEL (İKİNCİL ANALİZ)
+---------------------------------------
+Soru: smear modele girdi olarak eklenirse AUC kaç olur? Nihai modeli
+DEĞİŞTİRMEZ. Tarif nihai tarifin aynısı; smear sabit bir sütun olarak eklenir.
+Üç strateji aynı bölmelerle karşılaştırılır: yalnızca smear, yalnızca risk
+faktörleri (nihai model), risk faktörleri + smear. Artışın kaynağı iki farkla
+raporlanır (Wilcoxon ve Nadeau-Bengio).
+
+   python faz7b_smearli_model.py --deneme     (yaklaşık 1 dakika)
+   python faz7b_smearli_model.py --is 12      (yaklaşık 2 dakika)
+
+Çıktılar (sonuclar/faz7b): Faz7b_Smearli_Model.xlsx, Smearli_Model.png
+Bitince bu iki dosyayı gönderin.
+
+
+SON DENETİM DÜZELTMESİ: SMOTE + TOMEK (Kitap 8.4.3)
+--------------------------------------------------
+Tomek temizliği artık kitaptaki gibi YALNIZCA çoğunluk sınıfını siliyor
+(ayrıntı: DEGISIKLIKLER.md, madde 2). Güncel dosyaları kopyaladıktan sonra
+Faz 4'ü aynı komutla yeniden çalıştırın; motor yalnızca SMOTE + Tomek'i
+(dört model) yeniden hesaplar, diğer her şey kayıttan okunur (~10-15 dakika):
+   python faz4_dengeleme.py --is 12
+Sonra yeni Faz4_Dengeleme.xlsx dosyasını gönderin.
+
+
+FAZ 8 EKİ: DÖRDÜNCÜ HATA (TANI TESTLERİNİ GİRDİ YAPMAK)
+-------------------------------------------------------
+Danışman: literatürde en sık görülen hata. Nihai tarife tanı sütunları sabit
+girdi olarak eklenir; üç biçimde ölçülür:
+   4a hepsi (Hinselmann, Schiller, Citology, Dx ailesi)
+   4b yalnızca kolposkopi bulguları (Hinselmann, Schiller)
+   4c yalnızca Dx sütunları
+Güncel dosyaları kopyalayıp Faz 8'i aynı komutla yeniden çalıştırın; önceki üç
+hata kayıttan okunur, yalnızca dördüncü hata hesaplanır (~3-5 dakika):
+   python faz8_yontemsel.py --is 12
+Sonuç sayfası artık "Dort_Hata" adını taşıyor. Bitince Faz8_Yontemsel.xlsx ve
+Yontemsel_Gosterimler.png dosyalarını gönderin.
