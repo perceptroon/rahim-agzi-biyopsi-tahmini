@@ -34,6 +34,10 @@ yapılan değişiklikler gerekçeleriyle `kod/DEGISIKLIKLER.md` dosyasındadır.
 
 ## Sürüm notları
 
+- **1.0.2 (Aralık 2026):** Literatür tablosunda iki künye düzeltmesi: Saradha ve ark. (2025) satırına yayının
+  sonradan geri çekildiği notu eklendi; Arora ve ark. (2020) yayınının başlığı yayıncıdaki biçimine göre düzeltildi
+  ("ClassBalancing" yerine "Class Balancing"; `Literatur_Tablosu.xlsx` ve `sekil_2_2_veri.csv`). Kodlama, sayımlar,
+  analiz kodu ve sonuçlar değişmedi.
 - **1.0.1 (Aralık 2026):** Yalnızca özetten incelenen 46 yayın için yayıncı sayfaları, yazar ve kurum depoları
   ve açık erişim kaynakları tarandı. Serbest tam metni bulunan 6 yayından 4'ü tam metinden kodlandı (Ahmed ve ark.,
   2019; Quinlan ve ark., 2019; Silva, 2019; Gallegos Meza ve Garzon Gomez, 2026), 2'si biyopsiyi tahmin etmediği
